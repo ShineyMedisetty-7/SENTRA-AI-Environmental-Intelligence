@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }} — SENTRA SSR</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #070711; color: #e2e8f0; margin: 0; padding: 32px; }
+    .wrap { max-width: 1024px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2e2658; padding-bottom: 16px; margin-bottom: 24px; }
+    table { width: 100%; border-collapse: collapse; background: #100e26; border: 1px solid #2e2658; margin-bottom: 24px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #1e1b3a; font-size: 13px; }
+    th { color: #94a3b8; background: #0b091c; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1 style="margin:0;">SENTRA Environmental &amp; Activity Report</h1>
+        <small style="color:#94a3b8;">Server-rendered at {{ generated_at }} · <a href="/ssr/status">System Status</a></small>
+      </div>
+    </div>
+
+    <h2>Event Summary by Type (SQL GROUP BY)</h2>
+    <table>
+      <thead><tr><th>Event Type</th><th>Count</th></tr></thead>
+      <tbody>
+        {% for item in event_summary %}
+        <tr><td>{{ item.event_type }}</td><td>{{ item.count }}</td></tr>
+        {% else %}
+        <tr><td colspan="2">No events recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>Recent Events (Latest 25)</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Type</th><th>Location</th><th>Person ID</th><th>Severity</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        {% for ev in recent_events %}
+        <tr>
+          <td>#{{ ev.id }}</td>
+          <td>{{ ev.event_type }}</td>
+          <td>{{ ev.location or "—" }}</td>
+          <td>{{ ev.person_id if ev.person_id is not none else "—" }}</td>
+          <td>{{ ev.severity or "normal" }}</td>
+          <td>{{ ev.timestamp }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No recent events.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

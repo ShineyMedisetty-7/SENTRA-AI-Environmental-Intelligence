@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }} — SENTRA SSR</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #070711; color: #e2e8f0; margin: 0; padding: 32px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2e2658; padding-bottom: 16px; margin-bottom: 24px; }
+    .badge { background: #22c55e22; color: #4ade80; border: 1px solid #22c55e55; padding: 4px 12px; border-radius: 999px; font-size: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #100e26; border: 1px solid #2e2658; border-radius: 12px; padding: 16px; }
+    .card h3 { margin: 0 0 8px; font-size: 13px; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+    .card p { margin: 0; font-size: 22px; font-weight: 700; color: #a78bfa; }
+    table { width: 100%; border-collapse: collapse; background: #100e26; border: 1px solid #2e2658; border-radius: 12px; overflow: hidden; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #1e1b3a; font-size: 13px; }
+    th { color: #94a3b8; background: #0b091c; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1 style="margin:0;">SENTRA Server-Side Rendered Status</h1>
+        <small style="color:#94a3b8;">Generated on server at {{ generated_at }}</small>
+      </div>
+      <span class="badge">{{ system_status }}</span>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>Total Events</h3><p>{{ total_events }}</p></div>
+      <div class="card"><h3>Registered Zones</h3><p>{{ total_zones }}</p></div>
+      <div class="card"><h3>Active Sensors</h3><p>{{ total_sensors }}</p></div>
+      <div class="card"><h3>Redis Backend</h3><p>{{ redis_backend }}</p></div>
+      <div class="card"><h3>MongoDB Backend</h3><p>{{ mongo_backend }}</p></div>
+    </div>
+
+    <h2>Monitored Zones</h2>
+    <table>
+      <thead><tr><th>Zone</th><th>Name</th><th>Floor</th><th>Capacity</th></tr></thead>
+      <tbody>
+        {% for zone in zones %}
+        <tr>
+          <td>{{ zone.zone_code }}</td>
+          <td>{{ zone.name }}</td>
+          <td>{{ zone.floor }}</td>
+          <td>{{ zone.capacity }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No zones configured.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p style="margin-top:20px;"><a href="/ssr/report">View Full Activity Report (SSR)</a></p>
+  </div>
+</body>
+</html>
