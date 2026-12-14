@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from pymongo import ASCENDING, DESCENDING, TEXT, MongoClient
 
 from core.config import settings
+from core.sanitizer import sanitize_plain_text
 
 logger = logging.getLogger(__name__)
 
@@ -170,14 +171,21 @@ class MongoRepository:
     def create_incident(self, payload: IncidentReportCreate, created_by: str) -> dict[str, Any]:
         now = datetime.now(timezone.utc)
         doc = {
-            "title": payload.title.strip(),
+            "title": sanitize_plain_text(payload.title) or payload.title.strip(),
             "severity": payload.severity,
             "zone_code": payload.zone_code.upper(),
             "source_event_id": payload.source_event_id,
             "trace_id": payload.trace_id,
             "status": payload.status,
-            "tags": [t.strip().lower() for t in payload.tags if t.strip()],
-            "evidence_items": [item.model_dump() for item in payload.evidence_items],
+            "tags": [sanitize_plain_text(t).lower() for t in payload.tags if t.strip()],
+            "evidence_items": [
+                {
+                    "source": sanitize_plain_text(item.source) or item.source,
+                    "summary": sanitize_plain_text(item.summary) or item.summary,
+                    "captured_at": item.captured_at,
+                }
+                for item in payload.evidence_items
+            ],
             "created_by": created_by,
             "created_at": now,
             "updated_at": now,
@@ -203,11 +211,19 @@ class MongoRepository:
         cursor = self.incidents.find(query).sort("created_at", DESCENDING).limit(limit)
         return [_serialize_doc(doc) for doc in cursor]
 
-    def get_incident(self, incident_id: str) -> dict[str, Any] | None:
+    def get_incident(
+        self, incident_id: str, resolve_refs: bool = False
+    ) -> dict[str, Any] | None:
         if not ObjectId.is_valid(incident_id):
             return None
         doc = self.incidents.find_one({"_id": ObjectId(incident_id)})
-        return _serialize_doc(doc) if doc else None
+        if not doc:
+            return None
+        out = _serialize_doc(doc)
+        if resolve_refs and out.get("trace_id") and ObjectId.is_valid(out["trace_id"]):
+            trace_doc = self.traces.find_one({"_id": ObjectId(out["trace_id"])})
+            out["referenced_trace"] = _serialize_doc(trace_doc) if trace_doc else None
+        return out
 
     def update_incident(
         self, incident_id: str, payload: IncidentReportUpdate

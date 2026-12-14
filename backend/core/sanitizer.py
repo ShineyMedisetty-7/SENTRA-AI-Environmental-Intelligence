@@ -50,6 +50,15 @@ class SanitizationResult:
     blocked: bool
 
 
+def sanitize_plain_text(raw_text: str | None) -> str | None:
+    """Strip control characters and escape HTML/script angle brackets on general text fields."""
+    if raw_text is None:
+        return None
+    without_ctrl = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", raw_text)
+    normalized = " ".join(without_ctrl.split()).strip()
+    return html.escape(normalized, quote=False)
+
+
 def sanitize_user_question(raw_text: str) -> SanitizationResult:
     """Strip unsafe characters, detect prompt-injection patterns, and wrap untrusted text."""
     # Remove null bytes and non-printable control characters except whitespace.

@@ -17,16 +17,7 @@ BACKEND_DIR = PROJECT_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-# Use an isolated test SQLite database before importing backend modules.
-TEST_DB_PATH = PROJECT_ROOT / "tests" / "test_sentra_suite.db"
-if TEST_DB_PATH.exists():
-    TEST_DB_PATH.unlink()
-
-os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH.as_posix()}"
-os.environ["ENABLE_SCHEDULER"] = "false"
-os.environ["RATE_LIMIT_REQUESTS"] = "200"
-os.environ["UPLOAD_MAX_BYTES"] = "2048"
-
+# Database configuration is managed in tests/conftest.py for session isolation.
 import main as backend_main  # noqa: E402
 from api.payments import compute_webhook_signature  # noqa: E402
 from core.redis_client import redis_store  # noqa: E402
@@ -35,11 +26,9 @@ from core.security import hash_password, verify_password  # noqa: E402
 
 @pytest.fixture(scope="module")
 def client():
+    backend_main.init_database()
     with TestClient(backend_main.app) as c:
         yield c
-    backend_main.engine.dispose()
-    if TEST_DB_PATH.exists():
-        TEST_DB_PATH.unlink(missing_ok=True)
 
 
 def _login(client: TestClient, username: str, password: str) -> str:
@@ -439,6 +428,7 @@ def test_scheduled_jobs_ssr_websocket_camera_and_rate_limit(client: TestClient):
     # Rate limit enforcement test (429)
     orig_limit = getattr(backend_main.app.state, "rate_limit_requests", None)
     backend_main.app.state.rate_limit_requests = 2
+    redis_store.delete_key("rl:10.99.99.99:zones")
     try:
         # Use a unique X-Forwarded-For bucket so previous tests do not interfere
         rl_headers = {"X-Forwarded-For": "10.99.99.99"}
@@ -448,6 +438,7 @@ def test_scheduled_jobs_ssr_websocket_camera_and_rate_limit(client: TestClient):
         assert blocked.status_code == 429
         assert "Retry-After" in blocked.headers
     finally:
+        redis_store.delete_key("rl:10.99.99.99:zones")
         if orig_limit is None:
             delattr(backend_main.app.state, "rate_limit_requests")
         else:

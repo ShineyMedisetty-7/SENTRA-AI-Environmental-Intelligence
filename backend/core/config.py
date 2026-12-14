@@ -62,4 +62,55 @@ class Settings:
     )
 
 
+    def validate_production_secrets(self) -> list[str]:
+        """Validate secrets and critical configuration for production."""
+        warnings: list[str] = []
+
+        if self.app_env.lower() != "production":
+            return warnings
+
+        placeholder_values = {
+            "",
+            "replace-with-strong-32-byte-secret",
+            "replace-with-webhook-secret",
+            "changeme",
+            "secret",
+            "password",
+        }
+
+        if (
+            self.jwt_secret_key.lower() in placeholder_values
+            or "change-in-production" in self.jwt_secret_key.lower()
+            or len(self.jwt_secret_key) < 32
+        ):
+            warnings.append(
+                "JWT_SECRET_KEY must be a unique, strong secret of at least 32 characters."
+            )
+
+        if (
+            self.payment_webhook_secret.lower() in placeholder_values
+            or self.payment_webhook_secret.lower().endswith("-dev")
+            or len(self.payment_webhook_secret) < 32
+        ):
+            warnings.append(
+                "PAYMENT_WEBHOOK_SECRET must be a unique, strong secret of at least 32 characters."
+            )
+
+        if self.database_url.startswith("sqlite"):
+            warnings.append(
+                "Production should use PostgreSQL instead of SQLite."
+            )
+
+        if not self.openai_api_key and not self.ollama_url:
+            warnings.append(
+                "Configure at least one AI provider for production."
+            )
+
+        if not self.cors_origins:
+            warnings.append("Configure explicit production CORS origins.")
+
+        return warnings
+
+
+
 settings = Settings()

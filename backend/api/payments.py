@@ -102,6 +102,11 @@ def create_checkout(
         .first()
     )
     if existing is not None:
+        if existing.plan_id != plan.plan_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="idempotency_key already used for a different subscription plan.",
+            )
         return {
             "status": "success",
             "idempotent_replay": True,

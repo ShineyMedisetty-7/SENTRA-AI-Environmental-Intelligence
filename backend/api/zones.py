@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from core.sanitizer import sanitize_plain_text
 from core.security import require_roles
 from database import db_transaction, get_db
 from models.event import Event
@@ -27,6 +28,11 @@ class ZoneCreate(BaseModel):
     @classmethod
     def upper_code(cls, value: str) -> str:
         return value.strip().upper()
+
+    @field_validator("name", "floor")
+    @classmethod
+    def sanitize_text_fields(cls, value: str) -> str:
+        return sanitize_plain_text(value) or ""
 
 
 class ZoneUpdate(BaseModel):

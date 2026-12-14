@@ -8,6 +8,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy import func
 
 from core.config import BACKEND_DIR
@@ -120,6 +121,12 @@ def start_scheduler() -> None:
         "interval",
         minutes=15,
         id="aggregate_daily_metrics",
+        replace_existing=True,
+    )
+    scheduler.add_job(
+        job_aggregate_daily_metrics,
+        CronTrigger(hour=0, minute=5, timezone="UTC"),
+        id="daily_midnight_rollup_cron",
         replace_existing=True,
     )
     scheduler.start()

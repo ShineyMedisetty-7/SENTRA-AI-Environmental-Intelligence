@@ -10,6 +10,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from core.sanitizer import sanitize_plain_text
 from core.security import require_roles
 from database import db_transaction, get_db
 from models.event import Event
@@ -31,10 +32,15 @@ class EventCreate(BaseModel):
     @field_validator("event_type")
     @classmethod
     def normalize_event_type(cls, value: str) -> str:
-        cleaned = value.strip()
+        cleaned = sanitize_plain_text(value) or ""
         if not cleaned:
             raise ValueError("event_type cannot be blank.")
         return cleaned
+
+    @field_validator("location", "description")
+    @classmethod
+    def clean_optional_text(cls, value: str | None) -> str | None:
+        return sanitize_plain_text(value)
 
 
 class EventUpdate(BaseModel):

@@ -58,8 +58,11 @@ def create_incident(
 
 
 @router.get("/incidents/{incident_id}")
-def get_incident(incident_id: str):
-    doc = mongo_repo.get_incident(incident_id)
+def get_incident(
+    incident_id: str,
+    resolve_refs: bool = Query(default=False),
+):
+    doc = mongo_repo.get_incident(incident_id, resolve_refs=resolve_refs)
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Incident report not found."

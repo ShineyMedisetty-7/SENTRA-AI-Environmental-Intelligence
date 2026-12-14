@@ -75,3 +75,14 @@ def ensure_schema_compatibility(target_engine=engine) -> None:
             for col_name, ddl in migrations.items():
                 if col_name not in existing_cols:
                     conn.execute(text(ddl))
+
+            # Ensure indexes exist even when the events table predates SQLAlchemy index definitions.
+            index_ddls = (
+                "CREATE INDEX IF NOT EXISTS ix_events_event_type ON events (event_type)",
+                "CREATE INDEX IF NOT EXISTS ix_events_timestamp ON events (timestamp)",
+                "CREATE INDEX IF NOT EXISTS ix_events_room_id ON events (room_id)",
+                "CREATE INDEX IF NOT EXISTS ix_events_type_ts ON events (event_type, timestamp)",
+                "CREATE INDEX IF NOT EXISTS ix_events_room_ts ON events (room_id, timestamp)",
+            )
+            for idx_ddl in index_ddls:
+                conn.execute(text(idx_ddl))
